@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>licenseplate.ae — AI Lead Management System</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0f0d;
+  --surface: #111a16;
+  --surface2: #172018;
+  --border: rgba(37,211,102,0.12);
+  --green: #25D366;
+  --green-dim: rgba(37,211,102,0.15);
+  --green-glow: rgba(37,211,102,0.3);
+  --teal: #128C7E;
+  --gold: #FFD700;
+  --text: #e8f5e9;
+  --text-dim: #7a9e83;
+  --hot: #FF4757;
+  --medium: #FFA502;
+  --cold: #25D366;
+  --chat-in: #1a2e1e;
+  --chat-out: #0d2318;
+  --font-head: 'Syne', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: var(--font-body); background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+body::before {
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:0.4;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+}
+.topbar {
+  position:sticky; top:0; z-index:100;
+  background:rgba(10,15,13,0.94); backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  padding:14px 28px; display:flex; align-items:center; justify-content:space-between;
+}
+.logo { display:flex; align-items:center; gap:14px; }
+.logo-icon {
+  width:42px; height:42px;
+  background:linear-gradient(135deg,var(--green),var(--teal));
+  border-radius:12px; display:flex; align-items:center; justify-content:center;
+  font-size:20px; box-shadow:0 0 20px var(--green-glow);
+}
+.logo-text { font-family:var(--font-head); font-size:16px; font-weight:800; letter-spacing:-0.5px; }
+.logo-sub { font-size:11px; color:var(--text-dim); margin-top:1px; }
+.topbar-right { display:flex; align-items:center; gap:14px; }
+.status-pill {
+  display:flex; align-items:center; gap:7px;
+  background:var(--green-dim); border:1px solid var(--border);
+  padding:6px 14px; border-radius:20px; font-size:12px; font-weight:600; color:var(--green);
+}
+.pulse { width:7px; height:7px; background:var(--green); border-radius:50%; animation:gpulse 2s infinite; }
+@keyframes gpulse { 0%,100%{box-shadow:0 0 0 0 var(--green-glow);} 50%{box-shadow:0 0 0 6px transparent;} }
+.ai-badge {
+  background:linear-gradient(135deg,#1a1a2e,#16213e);
+  border:1px solid rgba(100,100,255,0.3); color:#a0a0ff;
+  padding:6px 14px; border-radius:20px; font-size:12px; font-weight:600;
+}
+.grid { display:grid; grid-template-columns:420px 1fr; height:calc(100vh - 71px); position:relative; z-index:1; }
+
+/* LEFT CHAT PANEL */
+.wa-panel { border-right:1px solid var(--border); display:flex; flex-direction:column; background:var(--surface); }
+.wa-header { background:var(--surface2); padding:14px 18px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:12px; }
+.wa-avatar { width:42px; height:42px; background:linear-gradient(135deg,var(--green),var(--teal)); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; box-shadow:0 0 14px var(--green-glow); }
+.wa-name { font-family:var(--font-head); font-size:14px; font-weight:700; }
+.wa-status { font-size:11px; color:var(--green); margin-top:2px; }
+.wa-messages { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:10px; scroll-behavior:smooth; }
+.wa-messages::-webkit-scrollbar { width:3px; }
+.wa-messages::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+.date-chip { align-self:center; background:rgba(37,211,102,0.08); border:1px solid var(--border); color:var(--text-dim); font-size:11px; padding:3px 12px; border-radius:10px; margin:4px 0; }
+.msg { max-width:85%; padding:10px 14px; border-radius:14px; font-size:13px; line-height:1.55; animation:msgPop .3s cubic-bezier(.34,1.56,.64,1); word-break:break-word; }
+@keyframes msgPop { from{opacity:0;transform:scale(.88) translateY(8px)} to{opacity:1;transform:scale(1) translateY(0)} }
+.msg-in { background:var(--chat-in); border:1px solid rgba(37,211,102,0.1); border-radius:4px 14px 14px 14px; align-self:flex-start; }
+.msg-out { background:var(--chat-out); border:1px solid rgba(37,211,102,0.2); border-radius:14px 4px 14px 14px; align-self:flex-end; }
+.msg-sender { font-size:10px; font-weight:600; margin-bottom:4px; color:var(--text-dim); }
+.msg-out .msg-sender { color:var(--green); text-align:right; }
+.msg-time { font-size:10px; color:var(--text-dim); margin-top:5px; text-align:right; }
+.msg-out .msg-time { color:rgba(37,211,102,0.5); }
+.thinking { align-self:flex-end; background:var(--chat-out); border:1px solid rgba(37,211,102,0.2); border-radius:14px 4px 14px 14px; padding:12px 16px; display:flex; align-items:center; gap:8px; font-size:12px; color:var(--green); animation:msgPop .3s ease; }
+.thinking-dots span { display:inline-block; width:6px; height:6px; background:var(--green); border-radius:50%; animation:bounce 1.2s infinite; }
+.thinking-dots span:nth-child(2){animation-delay:.2s}
+.thinking-dots span:nth-child(3){animation-delay:.4s}
+@keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+.wa-input-wrap { padding:12px 14px; background:var(--surface2); border-top:1px solid var(--border); }
+.quick-chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+.chip { padding:5px 11px; background:rgba(37,211,102,0.07); border:1px solid var(--border); border-radius:14px; font-size:11px; cursor:pointer; color:var(--text-dim); transition:all .2s; font-family:var(--font-body); }
+.chip:hover { background:var(--green-dim); color:var(--green); border-color:var(--green); }
+.input-row { display:flex; gap:8px; align-items:flex-end; }
+.msg-input { flex:1; background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:22px; padding:10px 16px; color:var(--text); font-family:var(--font-body); font-size:13px; resize:none; outline:none; min-height:42px; max-height:100px; transition:border-color .2s; }
+.msg-input:focus { border-color:var(--green); }
+.msg-input::placeholder { color:var(--text-dim); }
+.send-btn { width:42px; height:42px; flex-shrink:0; background:linear-gradient(135deg,var(--green),var(--teal)); border:none; border-radius:50%; cursor:pointer; color:white; font-size:16px; display:flex; align-items:center; justify-content:center; transition:all .2s; box-shadow:0 4px 14px var(--green-glow); }
+.send-btn:hover { transform:scale(1.08); box-shadow:0 6px 20px var(--green-glow); }
+.send-btn:disabled { opacity:.4; transform:none; cursor:not-allowed; }
+
+/* RIGHT DASHBOARD */
+.dash-panel { display:flex; flex-direction:column; overflow:hidden; background:var(--bg); }
+.dash-header { padding:16px 24px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; background:var(--surface); }
+.dash-title { font-family:var(--font-head); font-size:15px; font-weight:800; }
+.dash-sub { font-size:11px; color:var(--text-dim); margin-top:2px; }
+.time-display { font-family:var(--font-mono); font-size:12px; color:var(--text-dim); }
+.dash-body { flex:1; overflow-y:auto; padding:20px; display:flex; flex-direction:column; gap:16px; }
+.dash-body::-webkit-scrollbar { width:3px; }
+.dash-body::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+.stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+.stat { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:16px; transition:transform .2s,box-shadow .2s; position:relative; overflow:hidden; }
+.stat::after { content:''; position:absolute; top:0; left:0; right:0; height:2px; border-radius:16px 16px 0 0; }
+.stat.total::after{background:var(--green)} .stat.hot::after{background:var(--hot)} .stat.medium::after{background:var(--medium)} .stat.cold::after{background:var(--cold)}
+.stat:hover { transform:translateY(-3px); box-shadow:0 8px 24px rgba(0,0,0,.3); }
+.stat-val { font-family:var(--font-head); font-size:36px; font-weight:800; line-height:1; margin-bottom:6px; }
+.stat.total .stat-val{color:var(--green)} .stat.hot .stat-val{color:var(--hot)} .stat.medium .stat-val{color:var(--medium)} .stat.cold .stat-val{color:var(--cold)}
+.stat-label { font-size:11px; font-weight:600; color:var(--text-dim); text-transform:uppercase; letter-spacing:.8px; }
+.stat-change { font-size:10px; color:var(--text-dim); margin-top:4px; }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:18px 20px; }
+.card-title { font-family:var(--font-head); font-size:12px; font-weight:700; color:var(--text-dim); text-transform:uppercase; letter-spacing:1px; margin-bottom:14px; }
+.qual-bar-wrap { height:8px; border-radius:8px; display:flex; gap:3px; overflow:hidden; margin-bottom:12px; }
+.qb { border-radius:8px; transition:width .6s cubic-bezier(.4,0,.2,1); }
+.qb.hot{background:var(--hot)} .qb.med{background:var(--medium)} .qb.cold{background:var(--cold)}
+.legend { display:flex; gap:18px; }
+.leg { display:flex; align-items:center; gap:6px; font-size:12px; }
+.leg-dot { width:8px; height:8px; border-radius:50%; }
+.two-col { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.plate-row { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--border); }
+.plate-row:last-child { border-bottom:none; padding-bottom:0; }
+.rank { width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:800; flex-shrink:0; font-family:var(--font-mono); }
+.rank-1{background:var(--gold);color:#000} .rank-2{background:#c0c0c0;color:#000} .rank-3{background:#cd7f32;color:#fff}
+.rank-4,.rank-5{background:var(--surface2);color:var(--text-dim);border:1px solid var(--border)}
+.plate-code { font-family:var(--font-mono); font-size:12px; font-weight:500; background:rgba(37,211,102,0.1); border:1px solid var(--border); color:var(--green); padding:2px 8px; border-radius:6px; }
+.plate-bar-wrap { flex:1; }
+.plate-bar-bg { background:rgba(255,255,255,0.05); height:5px; border-radius:5px; overflow:hidden; }
+.plate-bar-fill { background:linear-gradient(90deg,var(--green),var(--teal)); height:100%; border-radius:5px; transition:width .5s ease; }
+.plate-cnt { font-family:var(--font-mono); font-size:12px; font-weight:500; color:var(--green); }
+.leads-table { width:100%; border-collapse:collapse; font-size:12px; }
+.leads-table th { text-align:left; padding:8px 10px; border-bottom:1px solid var(--border); font-size:10px; font-weight:700; color:var(--text-dim); text-transform:uppercase; letter-spacing:.6px; font-family:var(--font-head); }
+.leads-table td { padding:9px 10px; border-bottom:1px solid rgba(37,211,102,0.05); vertical-align:middle; }
+.leads-table tbody tr:hover { background:rgba(37,211,102,0.03); }
+.badge { padding:3px 9px; border-radius:8px; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; }
+.badge-hot{background:rgba(255,71,87,.15);color:var(--hot);border:1px solid rgba(255,71,87,.3)}
+.badge-medium{background:rgba(255,165,2,.15);color:var(--medium);border:1px solid rgba(255,165,2,.3)}
+.badge-cold{background:rgba(37,211,102,.12);color:var(--cold);border:1px solid rgba(37,211,102,.3)}
+.plate-chip { font-family:var(--font-mono); font-size:11px; background:rgba(37,211,102,0.08); border:1px solid var(--border); color:var(--green); padding:2px 7px; border-radius:5px; }
+.new-row { animation:rowSlide .4s ease; }
+@keyframes rowSlide { from{background:rgba(37,211,102,0.08)} to{background:transparent} }
+.ai-panel { background:linear-gradient(135deg,rgba(20,20,50,.8),rgba(10,10,30,.9)); border:1px solid rgba(100,100,255,.25); border-radius:16px; padding:18px 20px; }
+.ai-panel-title { font-family:var(--font-head); font-size:12px; font-weight:700; color:#a0a0ff; text-transform:uppercase; letter-spacing:1px; margin-bottom:10px; display:flex; align-items:center; gap:8px; }
+.ai-insight-text { font-size:13px; line-height:1.6; color:#c0c0e8; min-height:40px; }
+.notif { position:fixed; top:85px; right:20px; z-index:999; background:var(--surface2); border:1px solid var(--border); border-left:3px solid var(--green); padding:12px 18px; border-radius:10px; font-size:13px; font-weight:600; box-shadow:0 8px 32px rgba(0,0,0,.4); animation:nIn .3s ease, nOut .3s ease 2.7s forwards; max-width:300px; }
+@keyframes nIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+@keyframes nOut{from{opacity:1}to{opacity:0;transform:translateX(30px)}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="logo">
+    <div class="logo-icon">🚗</div>
+    <div>
+      <div class="logo-text">licenseplate.ae — AI Lead System</div>
+      <div class="logo-sub">WhatsApp Automation · Claude AI Agent · Real-time Dashboard</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="ai-badge">✦ Claude AI Agent Active</div>
+    <div class="status-pill"><span class="pulse"></span>Live Demo</div>
+  </div>
+</header>
+
+<div class="grid">
+  <!-- CHAT -->
+  <div class="wa-panel">
+    <div class="wa-header">
+      <div class="wa-avatar">🤖</div>
+      <div>
+        <div class="wa-name">licenseplate.ae AI Agent</div>
+        <div class="wa-status">● Online · Powered by Claude AI</div>
+      </div>
+    </div>
+    <div class="wa-messages" id="chatBox">
+      <div class="date-chip">Today · Feb 17, 2026</div>
+      <div class="msg msg-in">
+        <div class="msg-sender">Customer · +971 50 123 ****</div>
+        Hi, interested in plate AA 12345
+        <div class="msg-time">14:10 ✓✓</div>
+      </div>
+      <div class="msg msg-out">
+        <div class="msg-sender">🤖 AI Agent</div>
+        Hi! Thanks for your interest in <b>AA 12345</b> 🚗<br><br>
+        ✅ <b>Status:</b> Available &nbsp;💰 <b>Price:</b> AED 25,000<br><br>
+        Quick questions:<br>
+        1️⃣ <b>Budget range</b>?<br>
+        2️⃣ <b>Timeline</b> needed?<br>
+        3️⃣ <b>Personal</b> or <b>investment</b>?
+        <div class="msg-time">14:10 ✓✓</div>
+      </div>
+      <div class="msg msg-in">
+        <div class="msg-sender">Customer · +971 50 123 ****</div>
+        Budget 30000 AED, need urgent for personal use
+        <div class="msg-time">14:12 ✓✓</div>
+      </div>
+      <div class="msg msg-out">
+        <div class="msg-sender">🤖 AI Agent</div>
+        🔥 <b>Perfect match!</b> AED 30,000 fits <b>AA 12345</b> beautifully!<br><br>
+        Agent calling you within <b>30 minutes</b> ✅<br><br>
+        📋 <b>What's next:</b><br>
+        1. Verification call<br>
+        2. Plate viewing<br>
+        3. RTA transfer<br><br>
+        Reply <b>CONFIRM</b> to reserve now! ✨
+        <div class="msg-time">14:12 ✓✓</div>
+      </div>
+    </div>
+    <div class="wa-input-wrap">
+      <div class="quick-chips">
+        <div class="chip" onclick="sendQuick('Interested in BB 999')">🚗 BB 999</div>
+        <div class="chip" onclick="sendQuick('What is price of CD 786?')">💰 Price check</div>
+        <div class="chip" onclick="sendQuick('Is AA 55555 still available?')">✅ Availability</div>
+        <div class="chip" onclick="sendQuick('Budget 55000 urgent personal use now')">🔥 Hot lead</div>
+        <div class="chip" onclick="sendQuick('Just browsing maybe later')">❄️ Cold lead</div>
+      </div>
+      <div class="input-row">
+        <textarea class="msg-input" id="msgIn" placeholder="Type a customer WhatsApp message to test AI..."
+          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg()}"
+          oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,100)+'px'"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendMsg()">➤</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="dash-panel">
+    <div class="dash-header">
+      <div>
+        <div class="dash-title">📊 Real-Time Lead Dashboard</div>
+        <div class="dash-sub">Google Sheets Sync · AI Scoring · Live Updates</div>
+      </div>
+      <div class="time-display" id="clock"></div>
+    </div>
+    <div class="dash-body">
+
+      <div class="stats-row">
+        <div class="stat total"><div class="stat-val" id="sTotal">24</div><div class="stat-label">Total Today</div><div class="stat-change">↑ 12% vs yesterday</div></div>
+        <div class="stat hot"><div class="stat-val" id="sHot">9</div><div class="stat-label">🔥 Hot Leads</div><div class="stat-change">Ready to buy</div></div>
+        <div class="stat medium"><div class="stat-val" id="sMed">9</div><div class="stat-label">🟡 Medium</div><div class="stat-change">Nurture needed</div></div>
+        <div class="stat cold"><div class="stat-val" id="sCold">6</div><div class="stat-label">❄️ Cold</div><div class="stat-change">Long-term pipeline</div></div>
+      </div>
+
+      <div class="ai-panel">
+        <div class="ai-panel-title">✦ Claude AI Agent Insight</div>
+        <div class="ai-insight-text" id="aiInsight">
+          Analyzing lead patterns... <b>AA 12345</b> has highest inquiry rate today (6x). Recommend <b>8% price increase</b> based on demand signals. 3 hot leads pending callback — agent should prioritize within 30-min window. Overall conversion trending <b style="color:#a0ffb0">+18% above average</b>.
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">Lead Quality Distribution</div>
+          <div class="qual-bar-wrap">
+            <div class="qb hot" id="qbHot" style="width:37%"></div>
+            <div class="qb med" id="qbMed" style="width:38%"></div>
+            <div class="qb cold" id="qbCold" style="width:25%"></div>
+          </div>
+          <div class="legend">
+            <div class="leg"><div class="leg-dot" style="background:var(--hot)"></div><span>Hot <span id="pHot">37</span>%</span></div>
+            <div class="leg"><div class="leg-dot" style="background:var(--medium)"></div><span>Med <span id="pMed">38</span>%</span></div>
+            <div class="leg"><div class="leg-dot" style="background:var(--cold)"></div><span>Cold <span id="pCold">25</span>%</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">🏆 Most Inquired Plates</div>
+          <div id="topPlates">
+            <div class="plate-row"><div class="rank rank-1">1</div><span class="plate-code">AA 12345</span><div class="plate-bar-wrap"><div class="plate-bar-bg"><div class="plate-bar-fill" style="width:100%"></div></div></div><span class="plate-cnt">6x</span></div>
+            <div class="plate-row"><div class="rank rank-2">2</div><span class="plate-code">BB 999</span><div class="plate-bar-wrap"><div class="plate-bar-bg"><div class="plate-bar-fill" style="width:50%"></div></div></div><span class="plate-cnt">3x</span></div>
+            <div class="plate-row"><div class="rank rank-3">3</div><span class="plate-code">CD 786</span><div class="plate-bar-wrap"><div class="plate-bar-bg"><div class="plate-bar-fill" style="width:33%"></div></div></div><span class="plate-cnt">2x</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📋 Live Lead Tracker — Google Sheets Sync</div>
+        <table class="leads-table">
+          <thead><tr><th>Time</th><th>Phone</th><th>Plate</th><th>Budget (AED)</th><th>AI Score</th><th>Quality</th></tr></thead>
+          <tbody id="leadsBody">
+            <tr><td style="font-family:var(--font-mono);color:var(--text-dim)">14:12</td><td style="color:var(--text-dim);font-size:11px">+971 50 123 ****</td><td><span class="plate-chip">AA 12345</span></td><td style="color:var(--green);font-family:var(--font-mono)">30,000</td><td style="font-family:var(--font-mono);color:var(--hot)">94/100</td><td><span class="badge badge-hot">🔥 Hot</span></td></tr>
+            <tr><td style="font-family:var(--font-mono);color:var(--text-dim)">13:45</td><td style="color:var(--text-dim);font-size:11px">+971 55 987 ****</td><td><span class="plate-chip">BB 999</span></td><td style="color:var(--green);font-family:var(--font-mono)">18,000</td><td style="font-family:var(--font-mono);color:var(--medium)">61/100</td><td><span class="badge badge-medium">🟡 Medium</span></td></tr>
+            <tr><td style="font-family:var(--font-mono);color:var(--text-dim)">13:20</td><td style="color:var(--text-dim);font-size:11px">+971 52 456 ****</td><td><span class="plate-chip">CD 786</span></td><td style="color:var(--text-dim);font-family:var(--font-mono)">—</td><td style="font-family:var(--font-mono);color:var(--cold)">22/100</td><td><span class="badge badge-cold">❄️ Cold</span></td></tr>
+            <tr><td style="font-family:var(--font-mono);color:var(--text-dim)">12:58</td><td style="color:var(--text-dim);font-size:11px">+971 56 332 ****</td><td><span class="plate-chip">AA 55555</span></td><td style="color:var(--green);font-family:var(--font-mono)">45,000</td><td style="font-family:var(--font-mono);color:var(--hot)">97/100</td><td><span class="badge badge-hot">🔥 Hot</span></td></tr>
+            <tr><td style="font-family:var(--font-mono);color:var(--text-dim)">12:30</td><td style="color:var(--text-dim);font-size:11px">+971 54 771 ****</td><td><span class="plate-chip">EF 500</span></td><td style="color:var(--text-dim);font-family:var(--font-mono)">12,000</td><td style="font-family:var(--font-mono);color:var(--cold)">18/100</td><td><span class="badge badge-cold">❄️ Cold</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+const PLATES = {
+  'AA 12345':{price:25000,available:true},
+  'BB 999':{price:18500,available:true},
+  'CD 786':{price:35000,available:true},
+  'AA 55555':{price:42000,available:true},
+  'EF 500':{price:12000,available:false},
+};
+const plateCounts={'AA 12345':6,'BB 999':3,'CD 786':2};
+let total=24,hot=9,medium=9,cold=6,busy=false;
+
+function updateClock(){const e=document.getElementById('clock');if(e)e.textContent=new Date().toLocaleString('en-AE',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'});}
+updateClock();setInterval(updateClock,1000);
+
+function extractPlate(t){const m=t.match(/\b([A-Z]{1,2})\s*(\d{1,5})\b/i);return m?(m[1]+' '+m[2]).toUpperCase():null;}
+function extractBudget(t){const m=t.match(/(\d[\d,]*)\s*k?\b/i);if(!m)return null;let n=parseInt(m[1].replace(/,/g,''));if(t.match(/\d+\s*k\b/i)&&n<1000)n*=1000;return(n>=3000&&n<=500000)?n:null;}
+function detectQuality(t,b){const m=t.toLowerCase();let s=0;
+  if(/urgent|asap|now|immediately/.test(m))s+=30;
+  if(/buy|purchase|ready|confirm/.test(m))s+=25;
+  if(/personal use|myself/.test(m))s+=15;
+  if(/need|want|interested/.test(m))s+=10;
+  if(b>=30000)s+=30;else if(b>=15000)s+=12;
+  if(/browsing|checking|maybe|not sure|thinking/.test(m))s-=30;
+  if(/later|sometime/.test(m))s-=20;
+  return s>=50?'Hot':s>=15?'Medium':'Cold';
+}
+function aiScore(q){return q==='Hot'?83+Math.floor(Math.random()*15):q==='Medium'?45+Math.floor(Math.random()*20):12+Math.floor(Math.random()*25);}
+
+async function callAI(userMsg,plate,budget,quality){
+  const plateInfo=plate?(PLATES[plate]||{price:22000,available:true}):null;
+  const sys=`You are an AI sales agent for licenseplate.ae, a UAE license plate trading business.
+
+PLATES: ${Object.entries(PLATES).map(([p,i])=>`${p}: AED ${i.price.toLocaleString()} (${i.available?'Available':'Sold'})`).join(', ')}
+
+RULES:
+- Friendly, concise, professional WhatsApp style
+- Always mention plate price/status if asked
+- Ask: budget, timeline, personal/investment
+- If Hot lead (budget+urgency): promise agent callback in 30 min
+- Keep under 80 words
+- Use bold for key info, emojis naturally
+- AED currency, UAE context
+
+CONTEXT: Plate=${plate||'none'}, Budget=${budget?'AED '+budget.toLocaleString():'not stated'}, Quality=${quality}`;
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:sys,messages:[{role:'user',content:userMsg}]})});
+    const d=await r.json();
+    return d.content?.[0]?.text||fallback(userMsg,plate,budget,quality);
+  }catch(e){return fallback(userMsg,plate,budget,quality);}
+}
+
+function fallback(t,plate,budget,quality){
+  const m=t.toLowerCase();
+  const info=plate?(PLATES[plate]||{price:22000,available:true}):null;
+  if(plate&&/interest|want|looking/.test(m))return `Hi! <b>${plate}</b> 🚗<br>${info.available?'✅ Available':'❌ Sold — similar available!'}<br>💰 <b>AED ${info.price.toLocaleString()}</b><br><br>Quick questions:<br>1️⃣ Budget?<br>2️⃣ Timeline?<br>3️⃣ Personal/Investment?`;
+  if(/price|cost|how much/.test(m))return `${plate?`<b>${plate}</b> = <b>AED ${info?.price?.toLocaleString()}</b>`:'Prices vary by plate'} 💰<br><br>What's your budget? I'll find the best match! 😊`;
+  if(/availab|still/.test(m))return `${info?.available?`✅ <b>${plate}</b> available!`:`❌ <b>${plate}</b> sold — similar options ready!`}<br><br>📞 Schedule a call?`;
+  if(budget&&quality==='Hot')return `🔥 <b>Perfect!</b> AED ${budget.toLocaleString()} fits${plate?` <b>${plate}</b>`:''}!<br><br>Agent calling within <b>30 mins</b> ✅<br>Reply <b>CONFIRM</b> to reserve!`;
+  if(budget&&quality==='Medium')return `Thanks! Budget <b>AED ${budget.toLocaleString()}</b> noted 📝<br>${plate?`<b>${plate}</b> = AED ${info?.price?.toLocaleString()}.`:''}<br><br>📞 Quick call to discuss?`;
+  return `Welcome to <b>licenseplate.ae</b> 🚗<br><b>100+ premium UAE plates!</b><br><br>Share:<br>1️⃣ Plate interested in?<br>2️⃣ Budget?<br>3️⃣ Personal/Investment?<br><br>Instant response! ⚡`;
+}
+
+async function updateInsight(plate,quality,budget){
+  const el=document.getElementById('aiInsight');
+  el.innerHTML='<span style="color:var(--text-dim)">✦ Analyzing lead data...</span>';
+  const opts=[
+    `<b>${plate||'New lead'}</b> classified as <b style="color:${quality==='Hot'?'var(--hot)':quality==='Medium'?'var(--medium)':'var(--cold)'}">${quality}</b>${budget?` · Budget AED ${budget.toLocaleString()}`:' · No budget stated yet'}. ${quality==='Hot'?'🔥 Agent callback required within 30 minutes!':quality==='Medium'?'📞 Schedule follow-up within 24 hours.':'❄️ Add to weekly nurture sequence.'}`,
+    `<b>AA 12345</b> trending today with ${plateCounts['AA 12345']}x inquiries — demand suggests <b>price increase of 5-8%</b> opportunity. Hot lead conversion rate: <b style="color:var(--hot)">${Math.round(hot/total*100)}%</b> — above industry avg of 18%.`,
+    `Peak hours 10AM-2PM: ensure agent coverage. <b>${hot}</b> hot leads active today — <b>potential revenue: AED ${(hot*25000).toLocaleString()}</b>. Recommend sending follow-up messages to ${medium} medium leads from this morning.`
+  ];
+  setTimeout(()=>{el.innerHTML=opts[Math.floor(Math.random()*opts.length)];},800);
+}
+
+async function sendMsg(){
+  if(busy)return;
+  const inp=document.getElementById('msgIn');
+  const msg=inp.value.trim();
+  if(!msg)return;
+  busy=true;
+  document.getElementById('sendBtn').disabled=true;
+  inp.value='';inp.style.height='auto';
+
+  const now=new Date();
+  const ts=now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+  const phone='+971 5'+Math.floor(Math.random()*9)+' '+Math.floor(Math.random()*900+100)+' ****';
+  const plate=extractPlate(msg);
+  const budget=extractBudget(msg);
+  const quality=detectQuality(msg,budget);
+  const score=aiScore(quality);
+
+  addMsg('in',msg,ts,`Customer · ${phone}`);
+  const thinkEl=showThink();
+  const reply=await callAI(msg,plate,budget,quality);
+  thinkEl.remove();
+  addMsg('out',reply,ts,'🤖 AI Agent');
+  addRow(ts,phone,plate,budget,quality,score);
+  updateStats(quality);
+  if(plate)updatePlates(plate);
+  updateInsight(plate,quality,budget);
+  showNotif(`✅ Lead captured · ${quality==='Hot'?'🔥 HOT':quality==='Medium'?'🟡 MEDIUM':'❄️ COLD'} · Score: ${score}/100`);
+  busy=false;
+  document.getElementById('sendBtn').disabled=false;
+}
+
+function sendQuick(m){document.getElementById('msgIn').value=m;sendMsg();}
+
+function addMsg(dir,content,time,sender){
+  const b=document.getElementById('chatBox');
+  const d=document.createElement('div');
+  d.className=`msg msg-${dir==='in'?'in':'out'}`;
+  d.innerHTML=`<div class="msg-sender">${sender}</div>${content}<div class="msg-time">${time} ✓✓</div>`;
+  b.appendChild(d);b.scrollTop=b.scrollHeight;
+}
+function showThink(){
+  const b=document.getElementById('chatBox');
+  const d=document.createElement('div');
+  d.className='thinking';
+  d.innerHTML='<span>✦ AI generating response</span><div class="thinking-dots"><span></span><span></span><span></span></div>';
+  b.appendChild(d);b.scrollTop=b.scrollHeight;return d;
+}
+function addRow(time,phone,plate,budget,quality,score){
+  const tb=document.getElementById('leadsBody');
+  const tr=document.createElement('tr');
+  tr.className='new-row';
+  const qc=quality==='Hot'?'hot':quality==='Medium'?'medium':'cold';
+  const em=quality==='Hot'?'🔥':quality==='Medium'?'🟡':'❄️';
+  const sc=quality==='Hot'?'var(--hot)':quality==='Medium'?'var(--medium)':'var(--cold)';
+  tr.innerHTML=`<td style="font-family:var(--font-mono);color:var(--text-dim)">${time}</td><td style="color:var(--text-dim);font-size:11px">${phone}</td><td>${plate?`<span class="plate-chip">${plate}</span>`:'<span style="color:var(--text-dim)">—</span>'}</td><td style="color:var(--green);font-family:var(--font-mono)">${budget?budget.toLocaleString():'—'}</td><td style="font-family:var(--font-mono);color:${sc}">${score}/100</td><td><span class="badge badge-${qc}">${em} ${quality}</span></td>`;
+  tb.insertBefore(tr,tb.firstChild);
+  if(tb.rows.length>8)tb.deleteRow(tb.rows.length-1);
+}
+function updateStats(quality){
+  total++;if(quality==='Hot')hot++;else if(quality==='Medium')medium++;else cold++;
+  document.getElementById('sTotal').textContent=total;
+  document.getElementById('sHot').textContent=hot;
+  document.getElementById('sMed').textContent=medium;
+  document.getElementById('sCold').textContent=cold;
+  const t=hot+medium+cold;
+  const hp=Math.round(hot/t*100),mp=Math.round(medium/t*100),cp=100-hp-mp;
+  document.getElementById('qbHot').style.width=hp+'%';
+  document.getElementById('qbMed').style.width=mp+'%';
+  document.getElementById('qbCold').style.width=cp+'%';
+  document.getElementById('pHot').textContent=hp;
+  document.getElementById('pMed').textContent=mp;
+  document.getElementById('pCold').textContent=cp;
+}
+function updatePlates(plate){
+  plateCounts[plate]=(plateCounts[plate]||0)+1;
+  const sorted=Object.entries(plateCounts).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  const max=sorted[0][1];
+  const rc=['rank-1','rank-2','rank-3'];
+  document.getElementById('topPlates').innerHTML=sorted.map(([p,c],i)=>`<div class="plate-row"><div class="rank ${rc[i]}">${i+1}</div><span class="plate-code">${p}</span><div class="plate-bar-wrap"><div class="plate-bar-bg"><div class="plate-bar-fill" style="width:${Math.round(c/max*100)}%"></div></div></div><span class="plate-cnt">${c}x</span></div>`).join('');
+}
+function showNotif(msg){
+  document.querySelectorAll('.notif').forEach(e=>e.remove());
+  const d=document.createElement('div');
+  d.className='notif';d.textContent=msg;
+  document.body.appendChild(d);
+  setTimeout(()=>d.remove(),3200);
+}
+</script>
+</body>
+</html>
